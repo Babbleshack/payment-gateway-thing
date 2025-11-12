@@ -72,6 +72,6 @@ impl TryFrom<&TransactionDto> for Transaction {
             _ => return Err(TransactionParseError::UnknownType(value.type_str.clone())),
         };
 
-        Ok(Self::new(value.client, value.tx, transaction_type))
+        Ok(Self::new(value.tx, value.client, transaction_type))
     }
 }

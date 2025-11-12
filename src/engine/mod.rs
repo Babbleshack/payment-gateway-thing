@@ -1,13 +1,16 @@
 /// The payment processing engine, consumes a stream of events and produces a stream of client
 /// states
 use fastnum::D256;
-use futures::TryStreamExt;
+use futures::{StreamExt, TryStreamExt};
 use thiserror::Error;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::engine::{
-    loader::PaymentDataLoader,
-    persistance::{client::ClientRepository, transaction_log::TransactionLog},
+    loader::{DataLoaderError, PaymentDataLoader},
+    persistance::{
+        client::ClientRepository,
+        transaction_log::{TransactionLog, TransactionLogError},
+    },
 };
 
 pub mod loader;
@@ -22,7 +25,7 @@ pub type ClientId = u32;
 pub type TransactionId = u16;
 
 /// The type of a `Transaction` record
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum TransactionType {
     /// A 'credit' of funds into a client account. A 'deposit' shall increase a clients `available`
     /// and `total` funds.
@@ -41,27 +44,29 @@ pub enum TransactionType {
 }
 
 /// A client of the payment gateway
-#[derive(Debug)]
-struct Client {
+#[derive(Debug, Clone)]
+pub struct Client {
+    id: ClientId,
     /// Funds which are 'available'
     available: Decimal,
     held: Decimal,
+    total: Decimal,
     locked: bool,
 }
 
 /// A `Transaction` represents a purchase of a asset
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Transaction {
     /// ID of this `Transaction`
-    id: ClientId,
+    id: TransactionId,
     /// ID of client
-    client_id: TransactionId,
+    client_id: ClientId,
     /// `TransactionType` of this transaction
     r#type: TransactionType,
 }
 
 impl Transaction {
-    pub fn new(id: ClientId, client_id: TransactionId, r#type: TransactionType) -> Self {
+    pub fn new(id: TransactionId, client_id: ClientId, r#type: TransactionType) -> Self {
         Self {
             id,
             client_id,
@@ -71,7 +76,12 @@ impl Transaction {
 }
 
 #[derive(Debug, Error)]
-pub enum PaymentProcessorError {}
+pub enum PaymentProcessorError {
+    #[error("Dataloader error")]
+    Dataloading(#[from] DataLoaderError),
+    #[error("Error record to TransactionLog")]
+    TransactionLog(#[from] TransactionLogError),
+}
 
 /// Processes payment events
 pub struct PaymentProcessor<L, T, C>
@@ -103,16 +113,15 @@ where
         info!("Processing transactions");
         self.loader
             .load_payments()
-            .await
-            .and_then(|transaction_dto| {
-                // Append to log
-                self.transaction_log
-                    .append_and_sync(transaction_dto.clone())
-                    .unwrap();
-                async move {
-                    let transaction = Transaction::try_from(&transaction_dto).unwrap();
-                    self.process_transaction(transaction).await;
-                    Ok(())
+            .await?
+            .for_each(async |transaction_res| {
+                match transaction_res {
+                    Ok(transaction) => {
+                        // Append to log
+                        self.transaction_log.append_and_sync(transaction.clone());
+                        self.process_transaction(transaction).await.unwrap();
+                    }
+                    Err(err) => warn!("error processing transaction: {err:?}"),
                 }
             });
 
@@ -121,7 +130,7 @@ where
 
     async fn process_transaction(
         &self,
-        _transsaction: Transaction,
+        transaction: Transaction,
     ) -> Result<(), PaymentProcessorError> {
         todo!()
     }

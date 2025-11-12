@@ -2,7 +2,7 @@ use tracing::info;
 use tracing_subscriber::{fmt, EnvFilter};
 
 use crate::engine::{
-    loader::filesystem::FilesystemPaymentDataLoader,
+    loader::filesystem::FileSystemPaymentDataLoader,
     persistance::{
         client::memory::InMemoryClientRepository, transaction_log::memory::InMemoryTransactionLog,
     },
@@ -11,6 +11,8 @@ use crate::engine::{
 
 mod engine;
 mod schema;
+
+const TRANSACTION_CSV_PATH: &str = "transactions.csv";
 
 /// Helper for starting tracing
 fn setup_observability() {
@@ -25,9 +27,9 @@ async fn main() {
 
     // Setup context
 
-    let loader = FilesystemPaymentDataLoader;
-    let transaction_log = InMemoryTransactionLog;
-    let client_persistance = InMemoryClientRepository;
+    let loader = FileSystemPaymentDataLoader::new(TRANSACTION_CSV_PATH);
+    let transaction_log = InMemoryTransactionLog::default();
+    let client_persistance = InMemoryClientRepository::new();
 
     let engine = PaymentProcessor::new(loader, transaction_log, client_persistance);
 
