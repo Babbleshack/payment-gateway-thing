@@ -2,6 +2,8 @@ use thiserror::Error;
 
 use crate::schema::TransactionDto;
 
+pub mod memory;
+
 #[derive(Debug, Error)]
 pub enum TransactionLogError {}
 

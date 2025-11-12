@@ -3,11 +3,12 @@
 use fastnum::D256;
 use futures::TryStreamExt;
 use thiserror::Error;
+use tracing::info;
 
 use crate::engine::{
-        loader::PaymentDataLoader,
-        persistance::{client::ClientRepository, transaction_log::TransactionLog},
-    };
+    loader::PaymentDataLoader,
+    persistance::{client::ClientRepository, transaction_log::TransactionLog},
+};
 
 pub mod loader;
 pub mod persistance;
@@ -99,6 +100,7 @@ where
     }
 
     pub async fn process_transactions(&self) -> Result<(), PaymentProcessorError> {
+        info!("Processing transactions");
         self.loader
             .load_payments()
             .await

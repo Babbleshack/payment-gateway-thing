@@ -7,6 +7,8 @@ use thiserror::Error;
 
 use crate::schema::TransactionDto;
 
+pub mod filesystem;
+
 /// Errors returned by dataloader
 #[derive(Debug, Error)]
 pub enum DataLoaderError {}

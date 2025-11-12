@@ -3,6 +3,8 @@ use thiserror::Error;
 
 use crate::engine::{Client, ClientId};
 
+pub mod memory;
+
 #[derive(Debug, Error)]
 pub enum ClientRespositoryError {}
 
