@@ -8,6 +8,7 @@ use crate::engine::{
     Client, ClientId, Decimal,
 };
 
+#[derive(Debug, Clone)]
 pub struct InMemoryClientRepository {
     inner: Arc<Mutex<HashMap<ClientId, Client>>>,
 }
@@ -28,11 +29,6 @@ impl Default for InMemoryClientRepository {
 
 #[async_trait]
 impl ClientRepository for InMemoryClientRepository {
-    async fn query_client(&self, id: ClientId) -> Result<Option<Client>, ClientRespositoryError> {
-        let lock = self.inner.lock().expect("lock poisoned");
-        Ok(lock.get(&id).cloned())
-    }
-
     async fn upsert_client(&self, client: Client) -> Result<Client, ClientRespositoryError> {
         let mut lock = self.inner.lock().expect("Client repository lock poisoned");
         lock.insert(client.id, client.clone());

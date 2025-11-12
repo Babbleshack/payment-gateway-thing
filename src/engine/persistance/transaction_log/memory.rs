@@ -12,6 +12,7 @@ use crate::engine::{
 
 /// An in-memory implementation of the `TransactionLog` trait.
 /// Stores transactions in a thread-safe `Vec` and provides lookup by ID.
+#[derive(Debug, Clone)]
 pub struct InMemoryTransactionLog {
     inner: Arc<Mutex<HashMap<TransactionId, Transaction>>>,
 }

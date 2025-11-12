@@ -10,9 +10,6 @@ pub enum TransactionLogError {
     /// The transaction log is not accessible due to a system error (e.g., I/O error, poisoned lock)
     #[error("transaction log is not accessible")]
     Unavailable,
-    /// The requested transaction ID does not exist in the log
-    #[error("transaction not found")]
-    TransactionNotFound,
 }
 
 /// A transaction log is a `Writa-ahead-log` structure used to record a

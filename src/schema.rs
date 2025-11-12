@@ -35,6 +35,7 @@ impl TryFrom<&TransactionDto> for Transaction {
     type Error = TransactionParseError;
 
     fn try_from(value: &TransactionDto) -> Result<Self, Self::Error> {
+        //TODO: chargeback
         let transaction_type = match value.type_str.as_str() {
             "deposit" => {
                 let amount_str = value

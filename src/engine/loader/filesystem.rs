@@ -3,8 +3,6 @@ use std::path::Path;
 use async_trait::async_trait;
 use csv_async::AsyncReaderBuilder;
 use futures::StreamExt;
-use futures::TryFutureExt;
-use futures::TryStreamExt;
 use tokio::{fs::File, io::BufReader};
 
 use crate::{
@@ -15,6 +13,7 @@ use crate::{
     schema::TransactionDto,
 };
 
+#[derive(Debug, Clone)]
 pub struct FileSystemPaymentDataLoader<P> {
     path: P,
 }
