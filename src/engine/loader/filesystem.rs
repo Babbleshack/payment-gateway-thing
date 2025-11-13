@@ -7,8 +7,8 @@ use tokio::{fs::File, io::BufReader};
 
 use crate::{
     engine::{
-        loader::{DataLoaderError, PaymentDataLoader},
         Transaction,
+        loader::{DataLoaderError, PaymentDataLoader},
     },
     schema::TransactionDto,
 };

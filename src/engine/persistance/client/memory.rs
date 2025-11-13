@@ -5,8 +5,8 @@ use async_trait::async_trait;
 
 use crate::engine::persistance::client::ClientRequest;
 use crate::engine::{
-    persistance::client::{ClientRepository, ClientRespositoryError},
     Client, ClientId, UnsignedDecimal,
+    persistance::client::{ClientRepository, ClientRespositoryError},
 };
 
 #[derive(Debug, Clone)]

@@ -1,15 +1,15 @@
 use clap::Parser;
-use tracing_subscriber::{fmt, EnvFilter};
+use tracing_subscriber::{EnvFilter, fmt};
 
 use crate::{
     cli::Cli,
     engine::{
+        PaymentProcessor,
         loader::filesystem::FileSystemPaymentDataLoader,
         persistance::{
-            client::{memory::InMemoryClientRepository, ClientRepository, ClientRequest},
+            client::{ClientRepository, ClientRequest, memory::InMemoryClientRepository},
             transaction_log::memory::InMemoryTransactionLog,
         },
-        PaymentProcessor,
     },
 };
 

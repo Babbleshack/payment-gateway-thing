@@ -6,8 +6,8 @@ use std::{
 use async_trait::async_trait;
 
 use crate::engine::{
-    persistance::transaction_log::{TransactionLog, TransactionLogError},
     Transaction, TransactionId,
+    persistance::transaction_log::{TransactionLog, TransactionLogError},
 };
 
 /// An in-memory implementation of the `TransactionLog` trait.
