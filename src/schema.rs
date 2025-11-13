@@ -11,12 +11,12 @@ pub enum TransactionParseError {
     UnknownType(String),
     #[error("Missing amount for transaction type: {0}")]
     MissingAmount(String),
-    #[error("Invalid amount format: {amount_string}: error: {source}")]
-    InvalidAmount {
-        amount_string: String,
-        #[source]
-        source: ParseError,
-    },
+    #[error("Invalid amount format: {amount_string}")]
+    InvalidAmount { amount_string: String },
+    #[error("Client id was invalid: {0}")]
+    InvalidClientId(String),
+    #[error("Transaction id was invalid: {0}")]
+    InvalidTransactionId(String),
 }
 
 /// Schemas of DTO types
@@ -25,9 +25,21 @@ pub enum TransactionParseError {
 #[serde(rename_all = "snake_case")]
 pub struct TransactionDto {
     #[serde(rename = "type")]
+    #[serde(alias = " type")]
+    #[serde(alias = " type ")]
+    #[serde(alias = "type ")]
     type_str: String,
-    client: ClientId,
-    tx: TransactionId,
+    #[serde(alias = " client")]
+    #[serde(alias = " client ")]
+    #[serde(alias = "client ")]
+    client: String,
+    #[serde(alias = " tx")]
+    #[serde(alias = " tx ")]
+    #[serde(alias = "tx ")]
+    tx: String,
+    #[serde(alias = " amount")]
+    #[serde(alias = " amount ")]
+    #[serde(alias = "amount ")]
     amount: Option<String>,
 }
 
@@ -35,9 +47,21 @@ impl TryFrom<&TransactionDto> for Transaction {
     type Error = TransactionParseError;
 
     fn try_from(tx_dto: &TransactionDto) -> Result<Self, Self::Error> {
+        let client_id: ClientId = tx_dto
+            .client
+            .trim()
+            .parse()
+            .map_err(|_| TransactionParseError::InvalidClientId(tx_dto.client.clone()))?;
+
+        let transaction_id: TransactionId = tx_dto
+            .tx
+            .trim()
+            .parse()
+            .map_err(|_| TransactionParseError::InvalidTransactionId(tx_dto.tx.clone()))?;
+
         let tx_type_str = tx_dto.type_str.trim();
         let amount_str_opt = tx_dto.amount.as_ref().map(|amount_str| amount_str.trim());
-        //TODO: chargeback
+
         let transaction_type = match tx_type_str {
             "deposit" => {
                 let amount_str = amount_str_opt
@@ -45,33 +69,32 @@ impl TryFrom<&TransactionDto> for Transaction {
                 let amount =
                     amount_str
                         .parse()
-                        .map_err(|source| TransactionParseError::InvalidAmount {
-                            amount_string: "deposit".to_string(),
-                            source,
+                        .map_err(|_| TransactionParseError::InvalidAmount {
+                            amount_string: amount_str.to_string(),
                         })?;
                 TransactionType::Deposit { amount }
             }
             "withdrawal" => {
                 let amount_string = amount_str_opt
                     .ok_or_else(|| TransactionParseError::MissingAmount("withdrawal".into()))?;
-                let amount = amount_string.parse().map_err(|source| {
-                    TransactionParseError::InvalidAmount {
-                        amount_string: amount_string.to_string(),
-                        source,
-                    }
-                })?;
+                let amount =
+                    amount_string
+                        .parse()
+                        .map_err(|_| TransactionParseError::InvalidAmount {
+                            amount_string: amount_string.to_string(),
+                        })?;
                 TransactionType::Withdrawal { amount }
             }
             "dispute" => TransactionType::Dispute {
-                transaction: tx_dto.tx,
+                transaction: transaction_id,
             },
             "resolve" => TransactionType::Resolve {
-                transaction: tx_dto.tx,
+                transaction: transaction_id,
             },
             _ => return Err(TransactionParseError::UnknownType(tx_dto.type_str.clone())),
         };
 
-        Ok(Self::new(tx_dto.tx, tx_dto.client, transaction_type))
+        Ok(Self::new(transaction_id, client_id, transaction_type))
     }
 }
 
@@ -87,8 +110,8 @@ mod tests {
         setup_observability();
         let dto = TransactionDto {
             type_str: " deposit ".to_string(),
-            client: 1,
-            tx: 1,
+            client: "1".to_string(),
+            tx: "1".to_string(),
             amount: Some(" 2.5 ".to_string()),
         };
 

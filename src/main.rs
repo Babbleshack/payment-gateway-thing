@@ -1,3 +1,4 @@
+use tokio::process;
 use tracing_subscriber::{fmt, EnvFilter};
 
 use crate::engine::{
@@ -22,7 +23,7 @@ pub fn setup_observability() {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<(), ()> {
     setup_observability();
 
     // Setup context
@@ -35,19 +36,26 @@ async fn main() {
 
     // TODO:setup cancellation token and handle graceful shutdown
 
-    engine.process_transactions().await.unwrap();
+    if let Err(e) = engine.process_transactions().await {
+        eprintln!("Error: {e}");
+        return Ok(());
+    }
 
-    let clients = client_persistance
-        .query_clients(ClientRequest)
-        .await
-        .expect("Failed to query clients");
+    let clients = match client_persistance.query_clients(ClientRequest).await {
+        Ok(clients) => clients,
+        Err(e) => {
+            eprintln!("Failed to retrieve client states: {e}");
+            return Ok(());
+        }
+    };
 
     println!("client,available,held,total,locked");
-
     for client in clients {
         println!(
-            "{},{},{},{},{}",
+            "{},{:.4},{:.4},{:.4},{}",
             client.id, client.available, client.held, client.total, client.locked
         );
     }
+
+    Ok(())
 }
