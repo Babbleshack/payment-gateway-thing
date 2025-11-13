@@ -85,3 +85,12 @@ The project uses unit tests to ensure the correctness of core functionality.
 - **`async-trait`**: Enables the definition of asynchronous functions within traits (e.g., `ClientRepository`, `TransactionLog`), which is required for the projects modular and testable design.
 - **`futures`**: Provides abstractions for working with asynchronous streams and executors and used in conjunction with `tokio` for stream processing.
 - **`clap`**: A library for parsing command-line arguments. It is used to handle the input file path as a positional argument providing a user-friendly CLI with automatic help generation.
+
+### Asynchronous Streams with `futures`
+
+The application uses asynchronous streams from the `futures` crate to process transaction data efficiently and handle I/O operations without blocking.
+
+- **`Stream` Trait**: The core concept is the `Stream` trait, which is the asynchronous equivalent of an iterator. It produces a sequence of values over time, allowing the `PaymentProcessor` to consume transactions as they are read from the input source.
+- **Efficient Data Loading**: The `PaymentDataLoader` returns a `Pin<Box<dyn Stream<Item = Result<Transaction, PaymentProcessorError>> + Send>>`. This means the data loader can asynchronously read and parse the CSV file, yielding transactions one by one. This is important for handling large input files without loading the entire dataset into memory at once.
+- **Integration with `tokio`**: The `csv-async` library produces a stream of CSV records. This stream is then transformed (via combinators) into a stream of `Transaction` objects. The `process_transactions` function uses `TryStreamExt::try_for_each` to execute a asynchronous closure on each transaction as it becomes available for processing each transactionjjkj.
+- **Benefits**: Using streams provides backpressure, composability, and configurable performance. It allows the application to start processing the first transaction immediately after it's parsed, rather than waiting for the entire file to be loaded making the system more responsive and memory-efficient.
