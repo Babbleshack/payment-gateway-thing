@@ -75,7 +75,7 @@ The project uses unit tests to ensure the correctness of core functionality.
   - **Chargebacks**: Test the removal of funds and the locking of a client's account.
 - **Mocked environment**: The tests use the concrete `InMemoryClientRepository` and `InMemoryTransactionLog` implementations to provide a realistic testing environment without external dependencies. Each test case sets up initial client and transaction states, processes a transaction, and asserts the final client state matches the expected outcome.
 
-## Technologies Used
+## Crates Used
 
 - **`tokio`**: The asynchronous runtime that powers the entire application. It enables non-blocking I/O for efficiently processing streams of transactions and managing concurrent operations.
 - **`fastnum::UD256`**: A high-precision overflow-safe decimal type used for all monetary calculations. This ensures financial accuracy by avoiding the floating-point precision errors common with `f32` or `f64`.
