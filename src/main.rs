@@ -1,15 +1,14 @@
-
 use clap::Parser;
 
 use crate::{
     cli::Cli,
     engine::{
+        PaymentProcessor,
         loader::filesystem::FileSystemPaymentDataLoader,
         persistance::{
-            client::{memory::InMemoryClientRepository, ClientRepository, ClientRequest},
+            client::{ClientRepository, ClientRequest, memory::InMemoryClientRepository},
             transaction_log::memory::InMemoryTransactionLog,
         },
-        PaymentProcessor,
     },
     util::setup_observability,
 };
