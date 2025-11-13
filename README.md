@@ -59,7 +59,18 @@ A Write-ahead Log (WAL) abstraction used to store all incoming transactions.
 The `PaymentProcessor` relies on this to look up the original transaction during `dispute`, `resolve`, and `chargeback` events.
 The current `InMemoryTransactionLog` uses a `HashMap`. A production version might use a persistent file or a message queue like Kafka.
 
-## Error Handling
+### Error Handling
 
 - The application handles common errors like file I/O issues and CSV parsing failures by logging to stderr.
 - Invalid operations (e.g., withdrawal with insufficient funds, dispute of a non-existent transaction) are silently ignored, as per the specification.
+
+## Testing
+
+The project uses unit tests to ensure the correctness of core functionality.
+
+- **`TransactionDto` Parsing**: Tests verify that the `TryFrom` implementation correctly handles CSV data, including edge cases like leading/trailing whitespace in fields (e.g., `" deposit "` or `" 2.5 "`).
+- **`process_transaction` Logic**: A table driven unit test used to validate business logic for all transaction types:
+  - **Deposits** and **Withdrawals**: Test fund increases and decreases, including insufficient funds handling.
+  - **Disputes** and **Resolves**: Test the movement of funds between `available` and `held` balances.
+  - **Chargebacks**: Test the removal of funds and the locking of a client's account.
+- **Mocked environment**: The tests use the concrete `InMemoryClientRepository` and `InMemoryTransactionLog` implementations to provide a realistic testing environment without external dependencies. Each test case sets up initial client and transaction states, processes a transaction, and asserts the final client state matches the expected outcome.
