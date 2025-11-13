@@ -2,11 +2,11 @@
 
 test:
 	cargo clippy --all-targets
-	RUST_LOG=debug cargo test
+	cargo test
 
 test-v:
 	cargo clippy --all-targets
-	RUST_LOG=debug cargo test -- --nocapture
+	RUST_LOG=trace cargo test -- --nocapture
 
 run:
 	RUST_LOG=info cargo run

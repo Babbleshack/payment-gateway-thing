@@ -1,9 +1,9 @@
 /// The payment processing engine, consumes a stream of events and produces a stream of client
 /// states
-use fastnum::D256;
+use fastnum::UD256;
 use futures::TryStreamExt;
 use thiserror::Error;
-use tracing::info;
+use tracing::{debug, info, trace};
 
 use crate::engine::{
     loader::{DataLoaderError, PaymentDataLoader},
@@ -17,7 +17,7 @@ pub mod loader;
 pub mod persistance;
 
 /// Represent a positive value
-pub type Decimal = D256;
+pub type UnsignedDecimal = UD256;
 
 /// A `Client` id type
 pub type ClientId = u32;
@@ -29,10 +29,10 @@ pub type TransactionId = u16;
 pub enum TransactionType {
     /// A 'credit' of funds into a client account. A 'deposit' shall increase a clients `available`
     /// and `total` funds.
-    Deposit { amount: Decimal },
+    Deposit { amount: UnsignedDecimal },
     /// A `debit` of funds from a client account. A `withdrawal` shall decrease a clients
     /// 'available' and 'total' funds.
-    Withdrawal { amount: Decimal },
+    Withdrawal { amount: UnsignedDecimal },
     /// A 'disputed' transaction. Identifies a `Transaction` by its `TransasctionId`. Funds
     /// represented by the `Transaction` are moved from the clients 'available' into the client `held` funds.
     /// NOTE: assumes valye less than 2'^256!!
@@ -44,6 +44,7 @@ pub enum TransactionType {
     /// A 'Chargeback' event, finalizes a dispute in favor of the client. Identifies a `Transaction` by its `TransasctionId`.
     /// The funds represented by the `Transaction` are removed from the client's `held` and `total` funds, and the client account is **locked**.
     /// NOTE: assumes value less than 2'^256!!
+    #[allow(dead_code)]
     Chargeback { transaction: TransactionId },
 }
 
@@ -52,9 +53,9 @@ pub enum TransactionType {
 pub struct Client {
     pub id: ClientId,
     /// Funds which are 'available'
-    pub available: Decimal,
-    pub held: Decimal,
-    pub total: Decimal,
+    pub available: UnsignedDecimal,
+    pub held: UnsignedDecimal,
+    pub total: UnsignedDecimal,
     pub locked: bool,
 }
 
@@ -116,11 +117,12 @@ where
     ClientPersistance: ClientRepository,
     WaL: TransactionLog,
 {
+    debug!(?transaction, "processing transaction");
     let mut client = client_repository
         .get_or_create_client(transaction.client_id)
         .await?;
 
-    /// skip deposits and withdrawals for locked clients
+    // skip deposits and withdrawals for locked clients
     if client.locked
         && matches!(
             transaction.r#type,
@@ -192,9 +194,11 @@ where
                     _ => return Ok(()),
                 };
 
+                trace!(?transaction, %amount, "Doing chargeback: client: {client:#?}");
+
                 if client.held >= amount {
-                    client.held = -amount;
-                    client.total = -amount;
+                    client.held -= amount;
+                    client.total -= amount;
                     client.locked = true;
                 }
             }
@@ -238,20 +242,17 @@ where
 
         transaction_stream
             .map_err(PaymentProcessorError::Dataloading)
-            .try_for_each(|transaction| {
-                let this = &self;
-                async move {
-                    this.transaction_log
-                        .append_and_sync(transaction.clone())
-                        .map_err(PaymentProcessorError::TransactionLog)?;
-                    process_transaction(
-                        transaction,
-                        self.client_repository.clone(),
-                        self.transaction_log.clone(),
-                    )
-                    .await?;
-                    Ok(())
-                }
+            .try_for_each(|transaction| async move {
+                self.transaction_log
+                    .append_and_sync(transaction.clone())
+                    .map_err(PaymentProcessorError::TransactionLog)?;
+                process_transaction(
+                    transaction,
+                    self.client_repository.clone(),
+                    self.transaction_log.clone(),
+                )
+                .await?;
+                Ok(())
             })
             .await?;
 
@@ -261,21 +262,22 @@ where
 
 #[cfg(test)]
 mod tests {
-    use crate::engine::persistance::client::ClientRepository;
+    use fastnum::UD256;
+
     use crate::engine::persistance::transaction_log::TransactionLog;
     use crate::engine::process_transaction;
-    use fastnum::D256;
+    use crate::{engine::persistance::client::ClientRepository, setup_observability};
 
     use crate::engine::{
-        Client, Decimal, Transaction, TransactionType,
+        Client, Transaction, TransactionType, UnsignedDecimal,
         persistance::{
             client::memory::InMemoryClientRepository,
             transaction_log::memory::InMemoryTransactionLog,
         },
     };
 
-    fn dec(n: i64) -> Decimal {
-        D256::from(n)
+    fn dec(n: u64) -> UnsignedDecimal {
+        UD256::from(n)
     }
 
     struct ProcessTransactionTestCase {
@@ -288,6 +290,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_transactions() {
+        setup_observability();
         let test_table = vec![
             ProcessTransactionTestCase {
                 name: "deposit increases available and total",
@@ -404,6 +407,33 @@ mod tests {
                     held: dec(0),
                     total: dec(10),
                     locked: false,
+                },
+            },
+            ProcessTransactionTestCase {
+                name: "chargeback decreases held and total funds, account is locked",
+                initial_client: Some(Client {
+                    id: 1,
+                    available: dec(5),
+                    held: dec(5),
+                    total: dec(10),
+                    locked: false,
+                }),
+                initial_transactions: vec![Transaction::new(
+                    10,
+                    1,
+                    TransactionType::Deposit { amount: dec(5) },
+                )],
+                transaction_to_process: Transaction::new(
+                    13,
+                    1,
+                    TransactionType::Chargeback { transaction: 10 },
+                ),
+                expected_client: Client {
+                    id: 1,
+                    available: dec(5),
+                    held: dec(0),
+                    total: dec(5),
+                    locked: true,
                 },
             },
         ];

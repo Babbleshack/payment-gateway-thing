@@ -15,7 +15,7 @@ mod schema;
 const TRANSACTION_CSV_PATH: &str = "transactions.csv";
 
 /// Helper for starting tracing
-fn setup_observability() {
+pub fn setup_observability() {
     fmt::Subscriber::builder()
         .with_env_filter(EnvFilter::from_default_env())
         .init();

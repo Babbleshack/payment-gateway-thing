@@ -5,7 +5,7 @@ use async_trait::async_trait;
 
 use crate::engine::{
     persistance::client::{ClientRepository, ClientRespositoryError},
-    Client, ClientId, Decimal,
+    Client, ClientId, UnsignedDecimal,
 };
 
 #[derive(Debug, Clone)]
@@ -40,9 +40,9 @@ impl ClientRepository for InMemoryClientRepository {
         let lock = self.inner.lock().expect("Mutex poisoned");
         Ok(lock.get(&id).cloned().unwrap_or(Client {
             id,
-            available: Decimal::ZERO,
-            held: Decimal::ZERO,
-            total: Decimal::ZERO,
+            available: UnsignedDecimal::ZERO,
+            held: UnsignedDecimal::ZERO,
+            total: UnsignedDecimal::ZERO,
             locked: false,
         }))
     }
