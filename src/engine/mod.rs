@@ -63,11 +63,11 @@ pub struct Client {
 #[derive(Debug, Clone)]
 pub struct Transaction {
     /// ID of this `Transaction`
-    id: TransactionId,
+    pub(crate) id: TransactionId,
     /// ID of client
-    client_id: ClientId,
+    pub(crate) client_id: ClientId,
     /// `TransactionType` of this transaction
-    r#type: TransactionType,
+    pub(crate) r#type: TransactionType,
 }
 
 impl Transaction {

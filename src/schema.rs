@@ -34,13 +34,13 @@ pub struct TransactionDto {
 impl TryFrom<&TransactionDto> for Transaction {
     type Error = TransactionParseError;
 
-    fn try_from(value: &TransactionDto) -> Result<Self, Self::Error> {
+    fn try_from(tx_dto: &TransactionDto) -> Result<Self, Self::Error> {
+        let tx_type_str = tx_dto.type_str.trim();
+        let amount_str_opt = tx_dto.amount.as_ref().map(|amount_str| amount_str.trim());
         //TODO: chargeback
-        let transaction_type = match value.type_str.as_str() {
+        let transaction_type = match tx_type_str {
             "deposit" => {
-                let amount_str = value
-                    .amount
-                    .as_ref()
+                let amount_str = amount_str_opt
                     .ok_or_else(|| TransactionParseError::MissingAmount("deposit".into()))?;
                 let amount =
                     amount_str
@@ -52,27 +52,60 @@ impl TryFrom<&TransactionDto> for Transaction {
                 TransactionType::Deposit { amount }
             }
             "withdrawal" => {
-                let amount_string = value
-                    .amount
-                    .as_ref()
+                let amount_string = amount_str_opt
                     .ok_or_else(|| TransactionParseError::MissingAmount("withdrawal".into()))?;
                 let amount = amount_string.parse().map_err(|source| {
                     TransactionParseError::InvalidAmount {
-                        amount_string: amount_string.clone(),
+                        amount_string: amount_string.to_string(),
                         source,
                     }
                 })?;
                 TransactionType::Withdrawal { amount }
             }
             "dispute" => TransactionType::Dispute {
-                transaction: value.tx,
+                transaction: tx_dto.tx,
             },
             "resolve" => TransactionType::Resolve {
-                transaction: value.tx,
+                transaction: tx_dto.tx,
             },
-            _ => return Err(TransactionParseError::UnknownType(value.type_str.clone())),
+            _ => return Err(TransactionParseError::UnknownType(tx_dto.type_str.clone())),
         };
 
-        Ok(Self::new(value.tx, value.client, transaction_type))
+        Ok(Self::new(tx_dto.tx, tx_dto.client, transaction_type))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::setup_observability;
+
+    use super::*;
+    use fastnum::udec256;
+
+    #[test]
+    fn test_transaction_dto_try_from_with_whitespace() {
+        setup_observability();
+        let dto = TransactionDto {
+            type_str: " deposit ".to_string(),
+            client: 1,
+            tx: 1,
+            amount: Some(" 2.5 ".to_string()),
+        };
+
+        let result = Transaction::try_from(&dto);
+
+        assert!(
+            result.is_ok(),
+            "Got unexpected error from TeyFrom: {:#?}",
+            result.err()
+        );
+        let transaction = result.unwrap();
+        if let TransactionType::Deposit { amount } = transaction.r#type {
+            assert_eq!(amount, udec256!(2.5));
+        } else {
+            panic!("Expected Deposit transaction");
+        }
+        assert_eq!(transaction.id, 1);
+        assert_eq!(transaction.client_id, 1);
     }
 }

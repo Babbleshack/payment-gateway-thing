@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 
+use crate::engine::persistance::client::ClientRequest;
 use crate::engine::{
     persistance::client::{ClientRepository, ClientRespositoryError},
     Client, ClientId, UnsignedDecimal,
@@ -12,7 +13,6 @@ use crate::engine::{
 pub struct InMemoryClientRepository {
     inner: Arc<Mutex<HashMap<ClientId, Client>>>,
 }
-
 impl InMemoryClientRepository {
     pub fn new() -> Self {
         Self {
@@ -45,5 +45,13 @@ impl ClientRepository for InMemoryClientRepository {
             total: UnsignedDecimal::ZERO,
             locked: false,
         }))
+    }
+
+    async fn query_clients(
+        &self,
+        _request: ClientRequest,
+    ) -> Result<Vec<Client>, ClientRespositoryError> {
+        let lock = self.inner.lock().expect("client repository lock poisoned");
+        Ok(lock.values().cloned().collect())
     }
 }
