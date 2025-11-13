@@ -6,7 +6,11 @@ use crate::engine::{Client, ClientId};
 pub mod memory;
 
 #[derive(Debug, Error)]
-pub enum ClientRespositoryError {}
+pub enum ClientRespositoryError {
+    /// Client persistance was unavailable
+    #[error("Client persistance was unavailable")]
+    Unavailable,
+}
 
 /// A newtype for managing request options
 #[allow(dead_code)]

@@ -30,14 +30,20 @@ impl Default for InMemoryClientRepository {
 #[async_trait]
 impl ClientRepository for InMemoryClientRepository {
     async fn upsert_client(&self, client: Client) -> Result<Client, ClientRespositoryError> {
-        let mut lock = self.inner.lock().expect("Client repository lock poisoned");
+        let mut lock = self
+            .inner
+            .lock()
+            .map_err(|_| ClientRespositoryError::Unavailable)?;
         lock.insert(client.id, client.clone());
         Ok(client)
     }
 
     /// Retrieves a client by ID, or returns a new zero-balance, unlocked client if not found.
     async fn get_or_create_client(&self, id: ClientId) -> Result<Client, ClientRespositoryError> {
-        let lock = self.inner.lock().expect("Mutex poisoned");
+        let lock = self
+            .inner
+            .lock()
+            .map_err(|_| ClientRespositoryError::Unavailable)?;
         Ok(lock.get(&id).cloned().unwrap_or(Client {
             id,
             available: UnsignedDecimal::ZERO,
@@ -51,7 +57,10 @@ impl ClientRepository for InMemoryClientRepository {
         &self,
         _request: ClientRequest,
     ) -> Result<Vec<Client>, ClientRespositoryError> {
-        let lock = self.inner.lock().expect("client repository lock poisoned");
+        let lock = self
+            .inner
+            .lock()
+            .map_err(|_| ClientRespositoryError::Unavailable)?;
         Ok(lock.values().cloned().collect())
     }
 }
