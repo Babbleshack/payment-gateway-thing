@@ -264,9 +264,10 @@ where
 mod tests {
     use fastnum::UD256;
 
+    use crate::engine::persistance::client::ClientRepository;
     use crate::engine::persistance::transaction_log::TransactionLog;
     use crate::engine::process_transaction;
-    use crate::{engine::persistance::client::ClientRepository, setup_observability};
+    use crate::util::setup_testing_logs;
 
     use crate::engine::{
         Client, Transaction, TransactionType, UnsignedDecimal,
@@ -290,7 +291,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_process_transactions() {
-        setup_observability();
+        setup_testing_logs();
         let test_table = vec![
             ProcessTransactionTestCase {
                 name: "deposit increases available and total",

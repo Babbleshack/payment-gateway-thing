@@ -1,28 +1,23 @@
+
 use clap::Parser;
-use tracing_subscriber::{EnvFilter, fmt};
 
 use crate::{
     cli::Cli,
     engine::{
-        PaymentProcessor,
         loader::filesystem::FileSystemPaymentDataLoader,
         persistance::{
-            client::{ClientRepository, ClientRequest, memory::InMemoryClientRepository},
+            client::{memory::InMemoryClientRepository, ClientRepository, ClientRequest},
             transaction_log::memory::InMemoryTransactionLog,
         },
+        PaymentProcessor,
     },
+    util::setup_observability,
 };
 
 mod cli;
 mod engine;
 mod schema;
-
-/// Helper for starting tracing
-pub fn setup_observability() {
-    fmt::Subscriber::builder()
-        .with_env_filter(EnvFilter::from_default_env())
-        .init();
-}
+mod util;
 
 #[tokio::main]
 async fn main() -> Result<(), ()> {

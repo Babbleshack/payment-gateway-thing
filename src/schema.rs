@@ -99,14 +99,14 @@ impl TryFrom<&TransactionDto> for Transaction {
 
 #[cfg(test)]
 mod tests {
-    use crate::setup_observability;
+    use crate::util::setup_testing_logs;
 
     use super::*;
     use fastnum::udec256;
 
     #[test]
     fn test_transaction_dto_try_from_with_whitespace() {
-        setup_observability();
+        setup_testing_logs();
         let dto = TransactionDto {
             type_str: " deposit ".to_string(),
             client: "1".to_string(),
