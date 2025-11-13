@@ -74,3 +74,14 @@ The project uses unit tests to ensure the correctness of core functionality.
   - **Disputes** and **Resolves**: Test the movement of funds between `available` and `held` balances.
   - **Chargebacks**: Test the removal of funds and the locking of a client's account.
 - **Mocked environment**: The tests use the concrete `InMemoryClientRepository` and `InMemoryTransactionLog` implementations to provide a realistic testing environment without external dependencies. Each test case sets up initial client and transaction states, processes a transaction, and asserts the final client state matches the expected outcome.
+
+## Technologies Used
+
+- **`tokio`**: The asynchronous runtime that powers the entire application. It enables non-blocking I/O for efficiently processing streams of transactions and managing concurrent operations.
+- **`fastnum::UD256`**: A high-precision overflow-safe decimal type used for all monetary calculations. This ensures financial accuracy by avoiding the floating-point precision errors common with `f32` or `f64`.
+- **`csv-async`**: An asynchronous library for reading and deserializing CSV files. It allows the `PaymentDataLoader` to stream transaction data directly from the input file.
+- **`thiserror`**: Simplifies the creation of custom, informative error types (like `PaymentProcessorError`), making error handling clear and consistent throughout the codebase.
+- **`tracing`**: A framework for structured logging. It provides detailed logs for debugging and monitoring, output controlled by the `RUST_LOG` environment variable.
+- **`async-trait`**: Enables the definition of asynchronous functions within traits (e.g., `ClientRepository`, `TransactionLog`), which is required for the projects modular and testable design.
+- **`futures`**: Provides abstractions for working with asynchronous streams and executors and used in conjunction with `tokio` for stream processing.
+- **`clap`**: A library for parsing command-line arguments. It is used to handle the input file path as a positional argument providing a user-friendly CLI with automatic help generation.
