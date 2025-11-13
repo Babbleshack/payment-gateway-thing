@@ -1,4 +1,3 @@
-use fastnum::decimal::ParseError;
 use serde::Deserialize;
 use thiserror::Error;
 

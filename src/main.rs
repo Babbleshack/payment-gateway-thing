@@ -1,19 +1,21 @@
-use tokio::process;
+use clap::Parser;
 use tracing_subscriber::{fmt, EnvFilter};
 
-use crate::engine::{
-    loader::filesystem::FileSystemPaymentDataLoader,
-    persistance::{
-        client::{memory::InMemoryClientRepository, ClientRepository, ClientRequest},
-        transaction_log::memory::InMemoryTransactionLog,
+use crate::{
+    cli::Cli,
+    engine::{
+        loader::filesystem::FileSystemPaymentDataLoader,
+        persistance::{
+            client::{memory::InMemoryClientRepository, ClientRepository, ClientRequest},
+            transaction_log::memory::InMemoryTransactionLog,
+        },
+        PaymentProcessor,
     },
-    PaymentProcessor,
 };
 
+mod cli;
 mod engine;
 mod schema;
-
-const TRANSACTION_CSV_PATH: &str = "./resources/transactions.csv";
 
 /// Helper for starting tracing
 pub fn setup_observability() {
@@ -26,9 +28,11 @@ pub fn setup_observability() {
 async fn main() -> Result<(), ()> {
     setup_observability();
 
+    let cli = Cli::parse();
+
     // Setup context
 
-    let loader = FileSystemPaymentDataLoader::new(TRANSACTION_CSV_PATH);
+    let loader = FileSystemPaymentDataLoader::new(cli.input);
     let transaction_log = InMemoryTransactionLog::default();
     let client_persistance = InMemoryClientRepository::new();
 
