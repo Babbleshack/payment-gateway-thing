@@ -1,0 +1,16 @@
+[package]
+name = "payment-engine"
+edition = "2024"
+
+[dependencies]
+async-trait.workspace = true
+csv-async.workspace = true
+env_filter.workspace = true
+fastnum.workspace = true
+futures.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
